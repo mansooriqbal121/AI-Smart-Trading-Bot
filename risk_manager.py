@@ -1,5 +1,6 @@
 
 from datetime import date
+import math
 
 
 class RiskManager:
@@ -9,44 +10,63 @@ class RiskManager:
         self.trades_today = 0
         self.daily_pnl_percent = 0.0
         self.consecutive_losses = 0
-        self.emergency_stop = False
+
+        self.manual_stop = False
+        self.daily_stop = False
 
         self.max_trades = 6
         self.max_daily_loss = 1.5
         self.max_losses = 2
 
     def reset_daily(self):
-        if date.today() != self.today:
-            self.today = date.today()
+        current_day = date.today()
+
+        if current_day != self.today:
+            self.today = current_day
             self.trades_today = 0
             self.daily_pnl_percent = 0.0
             self.consecutive_losses = 0
+            self.daily_stop = False
 
     def can_trade(self, stop_loss, take_profit):
         self.reset_daily()
 
-        if self.emergency_stop:
+        if self.manual_stop or self.daily_stop:
             return False
 
         if self.trades_today >= self.max_trades:
             return False
 
         if self.daily_pnl_percent <= -self.max_daily_loss:
+            self.daily_stop = True
             return False
 
         if self.consecutive_losses >= self.max_losses:
+            self.daily_stop = True
             return False
 
-        if stop_loss is None or take_profit is None:
-            return False
-
-        if stop_loss <= 0 or take_profit <= 0:
-            return False
+        for price in (stop_loss, take_profit):
+            if not isinstance(price, (int, float)):
+                return False
+            if not math.isfinite(price) or price <= 0:
+                return False
 
         return True
 
     def record_trade(self, pnl_percent):
         self.reset_daily()
+
+        if self.manual_stop or self.daily_stop:
+            raise RuntimeError("Trading is stopped")
+
+        if not isinstance(pnl_percent, (int, float)):
+            raise ValueError("Invalid trade result")
+
+        if not math.isfinite(pnl_percent):
+            raise ValueError("Invalid trade result")
+
+        if self.trades_today >= self.max_trades:
+            raise RuntimeError("Daily trade limit reached")
 
         self.trades_today += 1
         self.daily_pnl_percent += pnl_percent
@@ -57,13 +77,16 @@ class RiskManager:
             self.consecutive_losses = 0
 
         if self.daily_pnl_percent <= -self.max_daily_loss:
-            self.emergency_stop = True
+            self.daily_stop = True
 
         if self.consecutive_losses >= self.max_losses:
-            self.emergency_stop = True
+            self.daily_stop = True
 
     def stop_trading(self):
-        self.emergency_stop = True
+        self.manual_stop = True
+
+    def resume_manual_stop(self):
+        self.manual_stop = False
 
     def get_status(self):
         self.reset_daily()
@@ -74,5 +97,9 @@ class RiskManager:
                 self.daily_pnl_percent, 2
             ),
             "consecutive_losses": self.consecutive_losses,
-            "emergency_stop": self.emergency_stop
+            "manual_stop": self.manual_stop,
+            "daily_stop": self.daily_stop,
+            "trading_allowed": (
+                not self.manual_stop and not self.daily_stop
+            )
         }
