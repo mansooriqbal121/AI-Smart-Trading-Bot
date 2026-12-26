@@ -21,4 +21,4 @@ jobs:
           python-version: "3.12"
 
       - name: Run Trading Bot Tests
-        run: python -m unittest -v test_bot
+        run: python -m unittest -v
