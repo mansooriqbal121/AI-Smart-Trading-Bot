@@ -66,8 +66,7 @@ class BinanceMarketData:
         except TimeoutError:
             return {
                 "status": "ERROR",
-                "message": "Binance connection timed out"
-            }
+                "message": "Market connection failed" } 
 
         except (ValueError, KeyError, TypeError, OverflowError):
             return {
@@ -187,7 +186,7 @@ class BinanceMarketData:
         except TimeoutError:
             return {
                 "status": "ERROR",
-                "message": "Binance connection timed out"
+                "message": "Market connection failed"
             }
 
         except (ValueError, KeyError, TypeError, OverflowError):
