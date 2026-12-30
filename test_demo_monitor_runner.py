@@ -8,7 +8,14 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
     def setUp(self):
         self.engine = Mock()
+    def test_invalid_dashboard(self):
+        self.engine.get_dashboard.return_value = None
 
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "ERROR")
+        self.assertFalse(result["real_trading"])
+        self.engine.get_market_price.assert_not_called()
     def test_no_open_trade(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
