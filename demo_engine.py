@@ -119,7 +119,68 @@ class DemoTradingEngine:
         self.open_trade = None
 
         return result
+    def monitor_open_trade(self, current_price):
 
+        import math
+
+        if self.open_trade is None:
+            return {
+                "status": "ERROR",
+                "message": "No open trade",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        if (
+            not isinstance(current_price, (int, float))
+            or isinstance(current_price, bool)
+            or not math.isfinite(current_price)
+            or current_price <= 0
+        ):
+            return {
+                "status": "ERROR",
+                "message": "Invalid market price",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        trade = self.open_trade
+
+        if current_price <= trade["stop_loss"]:
+            exit_reason = "STOP_LOSS"
+
+        elif current_price >= trade["take_profit"]:
+            exit_reason = "TAKE_PROFIT"
+
+        else:
+            return {
+                "status": "MONITORING",
+                "message": "Trade remains open",
+                "current_price": current_price,
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        profit_loss = (
+            (current_price - trade["entry"])
+            * trade["quantity"]
+        )
+
+        account_pnl_percent = (
+            profit_loss / self.balance
+        ) * 100
+
+        result = self.close_trade(account_pnl_percent)
+
+        if result.get("status") in ("ERROR", "BLOCKED"):
+            return result
+
+        result["status"] = "CLOSED"
+        result["exit_price"] = current_price
+        result["exit_reason"] = exit_reason
+        result["real_trading"] = False
+
+        return result
     def get_dashboard(self):
 
         return {
