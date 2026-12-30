@@ -8,8 +8,8 @@ from urllib.error import URLError, HTTPError
 
 class BinanceMarketData:
 
-    BASE_URL = "https://api.binance.com/api/v3/ticker/price"
-KLINES_URL = "https://api.binance.com/api/v3/klines"
+    BASE_URL = "https://data-api.binance.vision/api/v3/ticker/price"
+    KLINES_URL = "https://data-api.binance.vision/api/v3/klines"
 
     ALLOWED_INTERVALS = {
         "1m", "3m", "5m", "15m", "30m",
@@ -22,17 +22,14 @@ KLINES_URL = "https://api.binance.com/api/v3/klines"
             url,
             headers={"User-Agent": "AI-Smart-Trading-Bot"}
         )
-        with urlopen(request, timeout=10) as response:
+        with urlopen(request, timeout=15) as response:
             return json.loads(response.read().decode("utf-8"))
 
     def get_price(self, symbol="BTCUSDT"):
         symbol = symbol.upper().strip()
 
         if not re.fullmatch(r"[A-Z0-9]{5,20}", symbol):
-            return {
-                "status": "ERROR",
-                "message": "Invalid symbol"
-            }
+            return {"status": "ERROR", "message": "Invalid symbol"}
 
         url = f"{self.BASE_URL}?symbol={symbol}"
 
@@ -52,59 +49,33 @@ KLINES_URL = "https://api.binance.com/api/v3/klines"
             }
 
         except HTTPError as error:
-            return {
-                "status": "ERROR",
-                "message": f"Binance HTTP error: {error.code}"
-            }
-
+            return {"status": "ERROR", "message": f"Binance HTTP error: {error.code}"}
         except URLError as error:
-            return {
-                "status": "ERROR",
-                "message": f"Connection error: {error.reason}"
-            }
-
+            return {"status": "ERROR", "message": f"Connection error: {error.reason}"}
         except TimeoutError:
-            return {
-                "status": "ERROR",
-                "message": "Market connection failed" } 
-
+            return {"status": "ERROR", "message": "Market connection failed"}
         except (ValueError, KeyError, TypeError, OverflowError):
-            return {
-                "status": "ERROR",
-                "message": "Invalid market response"
-            }
+            return {"status": "ERROR", "message": "Invalid market response"}
 
     def get_klines(self, symbol="BTCUSDT", interval="1h", limit=100):
 
         if not isinstance(symbol, str):
-            return {
-                "status": "ERROR",
-                "message": "Invalid symbol"
-            }
+            return {"status": "ERROR", "message": "Invalid symbol"}
 
         symbol = symbol.upper().strip()
 
         if not re.fullmatch(r"[A-Z0-9]{5,20}", symbol):
-            return {
-                "status": "ERROR",
-                "message": "Invalid symbol"
-            }
+            return {"status": "ERROR", "message": "Invalid symbol"}
 
         if interval not in self.ALLOWED_INTERVALS:
-            return {
-                "status": "ERROR",
-                "message": "Invalid interval"
-            }
+            return {"status": "ERROR", "message": "Invalid interval"}
 
         if (
             not isinstance(limit, int)
             or isinstance(limit, bool)
             or not 1 <= limit <= 1000
         ):
-            return {
-                "status": "ERROR",
-                "message": "Invalid limit"
-            }
+            return {"status": "ERROR", "message": "Invalid limit"}
 
         url = (
             f"{self.KLINES_URL}?symbol={symbol}"
@@ -120,7 +91,6 @@ KLINES_URL = "https://api.binance.com/api/v3/klines"
             candles = []
 
             for row in rows:
-
                 if not isinstance(row, list) or len(row) < 7:
                     raise ValueError()
 
@@ -172,25 +142,10 @@ KLINES_URL = "https://api.binance.com/api/v3/klines"
             }
 
         except HTTPError as error:
-            return {
-                "status": "ERROR",
-                "message": f"Binance HTTP error: {error.code}"
-            }
-
+            return {"status": "ERROR", "message": f"Binance HTTP error: {error.code}"}
         except URLError as error:
-            return {
-                "status": "ERROR",
-                "message": f"Connection error: {error.reason}"
-            }
-
+            return {"status": "ERROR", "message": f"Connection error: {error.reason}"}
         except TimeoutError:
-            return {
-                "status": "ERROR",
-                "message": "Market connection failed"
-            }
-
+            return {"status": "ERROR", "message": "Market connection failed"}
         except (ValueError, KeyError, TypeError, OverflowError):
-            return {
-                "status": "ERROR",
-                "message": "Invalid market response"
-            }
+            return {"status": "ERROR", "message": "Invalid market response"}
