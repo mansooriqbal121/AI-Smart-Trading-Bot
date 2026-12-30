@@ -15,7 +15,17 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "ERROR")
         self.assertFalse(result["real_trading"])
-        self.engine.get_market_price.assert_not_called()
+         def test_wrong_trading_mode(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "LIVE",
+            "open_trade": None
+        }
+
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["real_trading"])
+        self.engine.get_market_price.assert_not_called()   self.engine.get_market_price.assert_not_called()
     def test_no_open_trade(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
