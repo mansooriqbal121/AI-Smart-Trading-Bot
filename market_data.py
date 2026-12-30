@@ -29,7 +29,10 @@ class BinanceMarketData:
         symbol = symbol.upper().strip()
 
         if not re.fullmatch(r"[A-Z0-9]{5,20}", symbol):
-            return {"status": "ERROR", "message": "Invalid symbol"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid symbol"
+            }
 
         url = f"{self.BASE_URL}?symbol={symbol}"
 
@@ -48,7 +51,7 @@ class BinanceMarketData:
                 "trading_enabled": False
             }
 
-             except HTTPError as error:
+        except HTTPError as error:
             return {
                 "status": "ERROR",
                 "message": f"Binance HTTP error: {error.code}"
@@ -70,25 +73,39 @@ class BinanceMarketData:
             return {
                 "status": "ERROR",
                 "message": "Invalid market response"
-            }   
+            }
+
     def get_klines(self, symbol="BTCUSDT", interval="1h", limit=100):
+
         if not isinstance(symbol, str):
-            return {"status": "ERROR", "message": "Invalid symbol"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid symbol"
+            }
 
         symbol = symbol.upper().strip()
 
         if not re.fullmatch(r"[A-Z0-9]{5,20}", symbol):
-            return {"status": "ERROR", "message": "Invalid symbol"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid symbol"
+            }
 
         if interval not in self.ALLOWED_INTERVALS:
-            return {"status": "ERROR", "message": "Invalid interval"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid interval"
+            }
 
         if (
             not isinstance(limit, int)
             or isinstance(limit, bool)
             or not 1 <= limit <= 1000
         ):
-            return {"status": "ERROR", "message": "Invalid limit"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid limit"
+            }
 
         url = (
             f"{self.KLINES_URL}?symbol={symbol}"
@@ -104,6 +121,7 @@ class BinanceMarketData:
             candles = []
 
             for row in rows:
+
                 if not isinstance(row, list) or len(row) < 7:
                     raise ValueError()
 
@@ -118,8 +136,10 @@ class BinanceMarketData:
                 }
 
                 prices = [
-                    candle["open"], candle["high"],
-                    candle["low"], candle["close"],
+                    candle["open"],
+                    candle["high"],
+                    candle["low"],
+                    candle["close"],
                     candle["volume"]
                 ]
 
@@ -128,10 +148,14 @@ class BinanceMarketData:
                     or min(prices[:4]) <= 0
                     or candle["volume"] < 0
                     or candle["high"] < max(
-                        candle["open"], candle["close"], candle["low"]
+                        candle["open"],
+                        candle["close"],
+                        candle["low"]
                     )
                     or candle["low"] > min(
-                        candle["open"], candle["close"], candle["high"]
+                        candle["open"],
+                        candle["close"],
+                        candle["high"]
                     )
                 ):
                     raise ValueError()
@@ -148,8 +172,26 @@ class BinanceMarketData:
                 "trading_enabled": False
             }
 
-        except (HTTPError, URLError, TimeoutError):
-            return {"status": "ERROR", "message": "Market connection failed"}
+        except HTTPError as error:
+            return {
+                "status": "ERROR",
+                "message": f"Binance HTTP error: {error.code}"
+            }
+
+        except URLError as error:
+            return {
+                "status": "ERROR",
+                "message": f"Connection error: {error.reason}"
+            }
+
+        except TimeoutError:
+            return {
+                "status": "ERROR",
+                "message": "Binance connection timed out"
+            }
 
         except (ValueError, KeyError, TypeError, OverflowError):
-            return {"status": "ERROR", "message": "Invalid market response"}
+            return {
+                "status": "ERROR",
+                "message": "Invalid market response"
+            }
