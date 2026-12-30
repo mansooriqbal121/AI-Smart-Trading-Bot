@@ -8,6 +8,7 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
     def setUp(self):
         self.engine = Mock()
+
     def test_invalid_dashboard(self):
         self.engine.get_dashboard.return_value = None
 
@@ -15,7 +16,9 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "ERROR")
         self.assertFalse(result["real_trading"])
-         def test_wrong_trading_mode(self):
+        self.engine.get_market_price.assert_not_called()
+
+    def test_wrong_trading_mode(self):
         self.engine.get_dashboard.return_value = {
             "mode": "LIVE",
             "open_trade": None
@@ -25,7 +28,8 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "BLOCKED")
         self.assertFalse(result["real_trading"])
-        self.engine.get_market_price.assert_not_called()   self.engine.get_market_price.assert_not_called()
+        self.engine.get_market_price.assert_not_called()
+
     def test_no_open_trade(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
@@ -54,6 +58,7 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "ERROR")
         self.assertFalse(result["real_trading"])
+
     def test_invalid_market_price(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
@@ -77,6 +82,7 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "ERROR")
         self.assertFalse(result["real_trading"])
+
     def test_successful_monitoring(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
