@@ -9,7 +9,7 @@ from urllib.error import URLError, HTTPError
 class BinanceMarketData:
 
     BASE_URL = "https://api.binance.com/api/v3/ticker/price"
-    KLINES_URL = "https://api.binance.com/api/v3/klines"
+KLINES_URL = "https://api.binance.com/api/v3/klines"
 
     ALLOWED_INTERVALS = {
         "1m", "3m", "5m", "15m", "30m",
