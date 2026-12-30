@@ -37,7 +37,29 @@ class TestDemoMonitorRunner(unittest.TestCase):
 
         self.assertEqual(result["status"], "ERROR")
         self.assertFalse(result["real_trading"])
+    def test_invalid_market_price(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "DEMO",
+            "open_trade": {
+                "symbol": "BTCUSDT"
+            }
+        }
 
+        self.engine.get_market_price.return_value = {
+            "status": "SUCCESS",
+            "price": 0
+        }
+
+        self.engine.monitor_open_trade.return_value = {
+            "status": "ERROR",
+            "message": "Invalid market price",
+            "real_trading": False
+        }
+
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "ERROR")
+        self.assertFalse(result["real_trading"])
     def test_successful_monitoring(self):
         self.engine.get_dashboard.return_value = {
             "mode": "DEMO",
