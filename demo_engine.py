@@ -1,6 +1,7 @@
 
 from risk_manager import RiskManager
 from market_data import BinanceMarketData
+from trade_protection import TradeProtection
 
 
 class DemoTradingEngine:
@@ -10,59 +11,66 @@ class DemoTradingEngine:
         self.starting_balance = starting_balance
         self.market_data = BinanceMarketData()
         self.risk = RiskManager()
+        self.protection = TradeProtection()
         self.open_trade = None
         self.history = []
 
     def get_market_price(self, symbol="BTCUSDT"):
         return self.market_data.get_price(symbol)
 
-    def start_trade(self, symbol, entry, stop_loss, take_profit):
+    def start_trade(self, symbol, entry, stop_loss):
 
         if self.open_trade is not None:
             return {
                 "status": "ERROR",
-                "message": "Trade already open"
-            }
-
-        if not self.risk.can_trade(stop_loss, take_profit):
-            return {
-                "status": "BLOCKED",
-                "message": "Risk limit reached"
-            }
-
-        if not all(
-            isinstance(x, (int, float)) and not isinstance(x, bool)
-            for x in [entry, stop_loss, take_profit]
-        ):
-            return {
-                "status": "ERROR",
-                "message": "Invalid prices"
-            }
-
-        if not all(x > 0 for x in [entry, stop_loss, take_profit]):
-            return {
-                "status": "ERROR",
-                "message": "Prices must be positive"
+                "message": "Trade already open",
+                "mode": "DEMO",
+                "real_trading": False
             }
 
         if not isinstance(symbol, str) or not symbol.strip():
             return {
                 "status": "ERROR",
-                "message": "Invalid symbol"
+                "message": "Invalid symbol",
+                "mode": "DEMO",
+                "real_trading": False
             }
+
+        if not self.risk.can_trade(stop_loss, entry):
+            return {
+                "status": "BLOCKED",
+                "message": "Risk limit reached",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        calculation = self.protection.calculate_trade(
+            balance=self.balance,
+            entry_price=entry,
+            stop_loss=stop_loss
+        )
+
+        if calculation["status"] != "SUCCESS":
+            return calculation
 
         self.open_trade = {
             "symbol": symbol.upper().strip(),
-            "entry": entry,
-            "stop_loss": stop_loss,
-            "take_profit": take_profit,
-            "mode": "DEMO"
+            "entry": calculation["entry_price"],
+            "stop_loss": calculation["stop_loss"],
+            "take_profit": calculation["take_profit"],
+            "quantity": calculation["quantity"],
+            "position_value": calculation["position_value"],
+            "risk_amount": calculation["risk_amount"],
+            "mode": "DEMO",
+            "real_trading": False
         }
 
         return {
             "status": "DEMO_ONLY",
-            "message": "Simulated trade created",
-            "trade": self.open_trade
+            "message": "Protected simulated trade created",
+            "trade": self.open_trade,
+            "mode": "DEMO",
+            "real_trading": False
         }
 
     def close_trade(self, account_pnl_percent):
@@ -88,16 +96,23 @@ class DemoTradingEngine:
                 "message": "Invalid PnL"
             }
 
+        try:
+            self.risk.record_trade(account_pnl_percent)
+        except (RuntimeError, ValueError):
+            return {
+                "status": "BLOCKED",
+                "message": "Risk manager rejected trade result"
+            }
+
         pnl = self.balance * account_pnl_percent / 100
         self.balance += pnl
-
-        self.risk.record_trade(account_pnl_percent)
 
         result = {
             "symbol": self.open_trade["symbol"],
             "pnl_percent": account_pnl_percent,
             "profit_loss": round(pnl, 2),
-            "balance": round(self.balance, 2)
+            "balance": round(self.balance, 2),
+            "mode": "DEMO"
         }
 
         self.history.append(result)
