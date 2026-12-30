@@ -48,12 +48,29 @@ class BinanceMarketData:
                 "trading_enabled": False
             }
 
-        except (HTTPError, URLError, TimeoutError):
-            return {"status": "ERROR", "message": "Market connection failed"}
+             except HTTPError as error:
+            return {
+                "status": "ERROR",
+                "message": f"Binance HTTP error: {error.code}"
+            }
 
-        except (ValueError, KeyError, TypeError):
-            return {"status": "ERROR", "message": "Invalid market response"}
+        except URLError as error:
+            return {
+                "status": "ERROR",
+                "message": f"Connection error: {error.reason}"
+            }
 
+        except TimeoutError:
+            return {
+                "status": "ERROR",
+                "message": "Binance connection timed out"
+            }
+
+        except (ValueError, KeyError, TypeError, OverflowError):
+            return {
+                "status": "ERROR",
+                "message": "Invalid market response"
+            }   
     def get_klines(self, symbol="BTCUSDT", interval="1h", limit=100):
         if not isinstance(symbol, str):
             return {"status": "ERROR", "message": "Invalid symbol"}
