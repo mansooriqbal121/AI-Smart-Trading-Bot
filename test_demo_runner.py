@@ -33,7 +33,7 @@ class TestDemoRunner(unittest.TestCase):
         demo_engine.start_trade.assert_not_called()
         demo_engine.get_market_price.assert_not_called()
 
-        self.assertIn("No BUY signal", output.getvalue())
+        self.assertIn("Signal Mode: No trade opened.", output.getvalue())
         self.assertIn("Real Trading: False", output.getvalue())
 
     @patch("demo_runner.DemoTradingEngine")
@@ -71,7 +71,7 @@ class TestDemoRunner(unittest.TestCase):
         output = StringIO()
 
         with redirect_stdout(output):
-            demo_runner.main()
+            demo_runner.main("DEMO_AUTO")
 
         demo_engine.start_trade.assert_called_once_with(
             symbol="BTCUSDT",
@@ -140,7 +140,7 @@ class TestDemoRunner(unittest.TestCase):
         demo_engine.get_dashboard.return_value = {"mode": "DEMO"}
 
         with redirect_stdout(StringIO()):
-            demo_runner.main()
+            demo_runner.main("DEMO_AUTO")
 
         demo_engine.start_trade.assert_not_called()
 
