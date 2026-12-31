@@ -46,7 +46,7 @@ class RiskManager:
             return False
 
         for price in (stop_loss, take_profit):
-            if not isinstance(price, (int, float)):
+            if isinstance(price, bool) or not isinstance(price, (int, float)):
                 return False
             if not math.isfinite(price) or price <= 0:
                 return False
