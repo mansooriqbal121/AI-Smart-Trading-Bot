@@ -103,6 +103,29 @@ class TestTradingBot(unittest.TestCase):
 
         self.assertFalse(risk.can_trade(90, 110))
 
+    def test_nan_trade_result_is_rejected(self):
+        risk = RiskManager()
 
+        with self.assertRaises(ValueError):
+            risk.record_trade(float("nan"))
+
+        self.assertEqual(risk.trades_today, 0)
+
+    def test_infinite_trade_result_is_rejected(self):
+        risk = RiskManager()
+
+        with self.assertRaises(ValueError):
+            risk.record_trade(float("inf"))
+
+        self.assertEqual(risk.trades_today, 0)
+
+    def test_cumulative_daily_loss_stops_trading(self):
+        risk = RiskManager()
+
+        risk.record_trade(-0.8)
+        risk.record_trade(-0.7)
+
+        self.assertFalse(risk.can_trade(90, 110))
+        self.assertTrue(risk.daily_stop)
 if __name__ == "__main__":
     unittest.main()
