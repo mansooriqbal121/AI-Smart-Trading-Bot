@@ -28,7 +28,7 @@ class RiskManager:
             self.trades_today = 0
             self.daily_pnl_percent = 0.0
             self.consecutive_losses = 0
-            self.reserved_risk_percent = 0.0
+            
             self.daily_stop = False
 
     def used_daily_risk(self):
