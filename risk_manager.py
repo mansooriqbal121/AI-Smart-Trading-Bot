@@ -59,7 +59,7 @@ class RiskManager:
         if self.manual_stop or self.daily_stop:
             raise RuntimeError("Trading is stopped")
 
-        if not isinstance(pnl_percent, (int, float)):
+        if isinstance(pnl_percent, bool) or not isinstance(pnl_percent, (int, float)):
             raise ValueError("Invalid trade result")
 
         if not math.isfinite(pnl_percent):
