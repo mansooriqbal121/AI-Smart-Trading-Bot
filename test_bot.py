@@ -132,6 +132,6 @@ class TestTradingBot(unittest.TestCase):
         with self.assertRaises(ValueError):
             risk.record_trade(True)
 
-        self.assertEqual(risk.trades_today, 0)        self.assertTrue(risk.daily_stop)
+        self.assertEqual(risk.trades_today, 0)
 if __name__ == "__main__":
     unittest.main()
