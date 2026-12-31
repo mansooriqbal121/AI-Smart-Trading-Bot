@@ -40,5 +40,37 @@ class TestDemoEngineMarketData(unittest.TestCase):
         self.assertFalse(result["trading_enabled"])
 
 
+class TestDemoTradeProtection(unittest.TestCase):
+
+    def setUp(self):
+        self.engine = DemoTradingEngine(starting_balance=1000)
+
+        result = self.engine.start_trade(
+            symbol="BTCUSDT",
+            entry=100.0,
+            stop_loss=99.0
+        )
+
+        self.assertEqual(result["status"], "DEMO_ONLY")
+
+    def test_stop_loss_closes_demo_trade(self):
+        result = self.engine.monitor_open_trade(99.0)
+
+        self.assertEqual(result["status"], "CLOSED")
+        self.assertEqual(result["exit_reason"], "STOP_LOSS")
+        self.assertEqual(result["exit_price"], 99.0)
+        self.assertIsNone(self.engine.open_trade)
+        self.assertFalse(result["real_trading"])
+
+    def test_take_profit_closes_demo_trade(self):
+        result = self.engine.monitor_open_trade(102.0)
+
+        self.assertEqual(result["status"], "CLOSED")
+        self.assertEqual(result["exit_reason"], "TAKE_PROFIT")
+        self.assertEqual(result["exit_price"], 102.0)
+        self.assertIsNone(self.engine.open_trade)
+        self.assertFalse(result["real_trading"])
+
+
 if __name__ == "__main__":
     unittest.main()
