@@ -1,3 +1,4 @@
+import math
 from risk_manager import RiskManager
 from market_data import BinanceMarketData
 from trade_protection import TradeProtection
@@ -34,7 +35,22 @@ class DemoTradingEngine:
                 "mode": "DEMO",
                 "real_trading": False
             }
-
+        if (
+            isinstance(entry, bool)
+            or not isinstance(entry, (int, float))
+            or not math.isfinite(entry)
+            or entry <= 0
+            or isinstance(stop_loss, bool)
+            or not isinstance(stop_loss, (int, float))
+            or not math.isfinite(stop_loss)
+            or stop_loss <= 0
+        ):
+            return {
+                "status": "BLOCKED",
+                "message": "Invalid entry or stop loss price",
+                "mode": "DEMO",
+                "real_trading": False
+            }
         calculation = self.protection.calculate_trade(
             balance=self.balance,
             entry_price=entry,
