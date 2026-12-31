@@ -76,6 +76,35 @@ class TestTradeProtection(unittest.TestCase):
         self.assertEqual(result["status"], "SUCCESS")
         self.assertLessEqual(result["position_value"], 500)
 
+    def test_nan_balance_is_rejected(self):
+        result = self.protection.calculate_trade(
+            balance=float("nan"),
+            entry_price=100,
+            stop_loss=99
+        )
 
+        self.assertEqual(result["status"], "ERROR")
+
+    def test_invalid_risk_configuration_is_rejected(self):
+        protection = TradeProtection(
+            risk_per_trade_percent=1.5
+        )
+
+        result = protection.calculate_trade(
+            balance=1000,
+            entry_price=100,
+            stop_loss=99
+        )
+
+        self.assertEqual(result["status"], "ERROR")
+
+    def test_tiny_position_size_is_blocked(self):
+        result = self.protection.calculate_trade(
+            balance=0.000001,
+            entry_price=100,
+            stop_loss=99
+        )
+
+        self.assertEqual(result["status"], "BLOCKED")
 if __name__ == "__main__":
     unittest.main()
