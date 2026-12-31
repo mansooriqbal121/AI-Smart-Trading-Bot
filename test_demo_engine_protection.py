@@ -53,6 +53,26 @@ class TestDemoEngineProtection(unittest.TestCase):
         self.assertEqual(result["status"], "ERROR")
         self.assertEqual(result["message"], "No open trade")
 
+    def test_empty_symbol_is_rejected(self):
+        result = self.engine.start_trade("", 100, 99)
 
+        self.assertEqual(result["status"], "ERROR")
+        self.assertIsNone(self.engine.open_trade)
+
+    def test_invalid_entry_price_is_blocked(self):
+        result = self.engine.start_trade(
+            "BTCUSDT", "invalid", 99
+        )
+
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIsNone(self.engine.open_trade)
+
+    def test_nan_entry_price_is_blocked(self):
+        result = self.engine.start_trade(
+            "BTCUSDT", float("nan"), 99
+        )
+
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIsNone(self.engine.open_trade)
 if __name__ == "__main__":
     unittest.main()
