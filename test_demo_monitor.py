@@ -1,54 +1,110 @@
 import unittest
+from unittest.mock import Mock
 
-from demo_engine import DemoTradingEngine
+from demo_monitor import monitor_once
 
 
-class TestDemoTradeMonitoring(unittest.TestCase):
+class TestDemoMonitorRunner(unittest.TestCase):
 
     def setUp(self):
-        self.engine = DemoTradingEngine(starting_balance=1000)
+        self.engine = Mock()
 
-        self.engine.start_trade(
-            symbol="BTCUSDT",
-            entry=100.0,
-            stop_loss=99.0
-        )
+    def prepare_valid_trade(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "DEMO",
+            "open_trade": {
+                "symbol": "BTCUSDT"
+            }
+        }
 
-    def test_stop_loss_closes_trade(self):
-        result = self.engine.monitor_open_trade(98.5)
+    def test_invalid_dashboard(self):
+        self.engine.get_dashboard.return_value = None
 
-        self.assertEqual(result["status"], "CLOSED")
-        self.assertEqual(result["exit_reason"], "STOP_LOSS")
-        self.assertIsNone(self.engine.open_trade)
-        self.assertEqual(result["profit_loss"], -7.5)
+        result = monitor_once(self.engine)
 
-    def test_take_profit_closes_trade(self):
-        result = self.engine.monitor_open_trade(102.5)
+        self.assertEqual(result["status"], "ERROR")
+        self.assertFalse(result["real_trading"])
+        self.engine.get_market_price.assert_not_called()
 
-        self.assertEqual(result["status"], "CLOSED")
-        self.assertEqual(result["exit_reason"], "TAKE_PROFIT")
-        self.assertIsNone(self.engine.open_trade)
-        self.assertEqual(result["profit_loss"], 12.5)
+    def test_wrong_trading_mode(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "LIVE",
+            "open_trade": None
+        }
 
-    def test_trade_stays_open_between_levels(self):
-        result = self.engine.monitor_open_trade(100.5)
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertFalse(result["real_trading"])
+        self.engine.get_market_price.assert_not_called()
+
+    def test_no_open_trade(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "DEMO",
+            "open_trade": None
+        }
+
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "NO_OPEN_TRADE")
+        self.assertFalse(result["real_trading"])
+
+    def test_invalid_open_trade(self):
+        self.engine.get_dashboard.return_value = {
+            "mode": "DEMO",
+            "open_trade": "INVALID"
+        }
+
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "ERROR")
+        self.assertFalse(result["real_trading"])
+
+    def test_market_price_unavailable(self):
+        self.prepare_valid_trade()
+        self.engine.get_market_price.return_value = {
+            "status": "ERROR"
+        }
+
+        result = monitor_once(self.engine)
+
+        self.assertEqual(result["status"], "ERROR")
+        self.engine.monitor_open_trade.assert_not_called()
+
+    def test_invalid_market_prices_are_rejected(self):
+        invalid_prices = [0, -10, float("nan"), float("inf"), True]
+
+        for price in invalid_prices:
+            with self.subTest(price=price):
+                self.setUp()
+                self.prepare_valid_trade()
+                self.engine.get_market_price.return_value = {
+                    "status": "SUCCESS",
+                    "price": price
+                }
+
+                result = monitor_once(self.engine)
+
+                self.assertEqual(result["status"], "ERROR")
+                self.assertFalse(result["real_trading"])
+                self.engine.monitor_open_trade.assert_not_called()
+
+    def test_successful_monitoring(self):
+        self.prepare_valid_trade()
+        self.engine.get_market_price.return_value = {
+            "status": "SUCCESS",
+            "price": 100.0
+        }
+        self.engine.monitor_open_trade.return_value = {
+            "status": "MONITORING",
+            "message": "Trade remains open"
+        }
+
+        result = monitor_once(self.engine)
 
         self.assertEqual(result["status"], "MONITORING")
-        self.assertIsNotNone(self.engine.open_trade)
-        self.assertEqual(self.engine.balance, 1000)
-
-    def test_invalid_price_does_not_close_trade(self):
-        result = self.engine.monitor_open_trade(0)
-
-        self.assertEqual(result["status"], "ERROR")
-        self.assertIsNotNone(self.engine.open_trade)
-
-    def test_no_open_trade_returns_error(self):
-        self.engine.open_trade = None
-
-        result = self.engine.monitor_open_trade(100)
-
-        self.assertEqual(result["status"], "ERROR")
+        self.assertFalse(result["real_trading"])
+        self.engine.monitor_open_trade.assert_called_once_with(100.0)
 
 
 if __name__ == "__main__":
