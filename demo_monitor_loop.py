@@ -1,4 +1,4 @@
-
+import math
 import time
 
 from demo_monitor import monitor_once
@@ -30,8 +30,23 @@ def run_monitor_loop(
     if (
         isinstance(interval_seconds, bool)
         or not isinstance(interval_seconds, (int, float))
-        or interval_seconds < 0
     ):
+        return {
+            "status": "ERROR",
+            "message": "Invalid monitoring interval",
+            "cycles_completed": 0,
+            "real_trading": False
+        }
+
+    try:
+        valid_interval = (
+            math.isfinite(interval_seconds)
+            and interval_seconds >= 0
+        )
+    except (OverflowError, TypeError, ValueError):
+        valid_interval = False
+
+    if not valid_interval:
         return {
             "status": "ERROR",
             "message": "Invalid monitoring interval",
