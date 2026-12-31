@@ -1,10 +1,11 @@
+import math
 from demo_engine import DemoTradingEngine
 
 
 def monitor_once(demo_engine):
     """
-    Check one open demo trade using the latest market price.
-    This function does not place new trades.
+    Safely monitor one open DEMO trade.
+    Never places real orders.
     """
 
     dashboard = demo_engine.get_dashboard()
@@ -28,7 +29,14 @@ def monitor_once(demo_engine):
     if open_trade is None:
         return {
             "status": "NO_OPEN_TRADE",
-            "message": "No open demo trade to monitor",
+            "message": "No open demo trade",
+            "real_trading": False
+        }
+
+    if not isinstance(open_trade, dict):
+        return {
+            "status": "ERROR",
+            "message": "Invalid open trade",
             "real_trading": False
         }
 
@@ -59,11 +67,28 @@ def monitor_once(demo_engine):
 
     current_price = price_result.get("price")
 
+    if (
+        not isinstance(current_price, (int, float))
+        or isinstance(current_price, bool)
+        or not math.isfinite(current_price)
+        or current_price <= 0
+    ):
+        return {
+            "status": "ERROR",
+            "message": "Invalid market price",
+            "real_trading": False
+        }
+
     result = demo_engine.monitor_open_trade(current_price)
 
-    if isinstance(result, dict):
-        result["real_trading"] = False
+    if not isinstance(result, dict):
+        return {
+            "status": "ERROR",
+            "message": "Invalid monitoring result",
+            "real_trading": False
+        }
 
+    result["real_trading"] = False
     return result
 
 
