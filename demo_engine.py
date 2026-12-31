@@ -1,4 +1,3 @@
-
 from risk_manager import RiskManager
 from market_data import BinanceMarketData
 from trade_protection import TradeProtection
@@ -36,14 +35,6 @@ class DemoTradingEngine:
                 "real_trading": False
             }
 
-        if not self.risk.can_trade(stop_loss, entry):
-            return {
-                "status": "BLOCKED",
-                "message": "Risk limit reached",
-                "mode": "DEMO",
-                "real_trading": False
-            }
-
         calculation = self.protection.calculate_trade(
             balance=self.balance,
             entry_price=entry,
@@ -53,6 +44,30 @@ class DemoTradingEngine:
         if calculation["status"] != "SUCCESS":
             return calculation
 
+        planned_risk = calculation["risk_percent"]
+
+        if not self.risk.can_trade(
+            calculation["stop_loss"],
+            calculation["take_profit"],
+            planned_risk
+        ):
+            return {
+                "status": "BLOCKED",
+                "message": "Daily risk limit reached",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        try:
+            self.risk.reserve_trade_risk(planned_risk)
+        except (RuntimeError, ValueError):
+            return {
+                "status": "BLOCKED",
+                "message": "Could not reserve trade risk",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
         self.open_trade = {
             "symbol": symbol.upper().strip(),
             "entry": calculation["entry_price"],
@@ -61,6 +76,7 @@ class DemoTradingEngine:
             "quantity": calculation["quantity"],
             "position_value": calculation["position_value"],
             "risk_amount": calculation["risk_amount"],
+            "risk_percent": planned_risk,
             "mode": "DEMO",
             "real_trading": False
         }
@@ -96,6 +112,8 @@ class DemoTradingEngine:
                 "message": "Invalid PnL"
             }
 
+        trade = self.open_trade
+
         try:
             self.risk.record_trade(account_pnl_percent)
         except (RuntimeError, ValueError):
@@ -104,11 +122,21 @@ class DemoTradingEngine:
                 "message": "Risk manager rejected trade result"
             }
 
+        try:
+            self.risk.release_trade_risk(
+                trade["risk_percent"]
+            )
+        except (RuntimeError, ValueError):
+            return {
+                "status": "ERROR",
+                "message": "Could not release reserved trade risk"
+            }
+
         pnl = self.balance * account_pnl_percent / 100
         self.balance += pnl
 
         result = {
-            "symbol": self.open_trade["symbol"],
+            "symbol": trade["symbol"],
             "pnl_percent": account_pnl_percent,
             "profit_loss": round(pnl, 2),
             "balance": round(self.balance, 2),
@@ -119,6 +147,7 @@ class DemoTradingEngine:
         self.open_trade = None
 
         return result
+
     def monitor_open_trade(self, current_price):
 
         import math
@@ -181,6 +210,7 @@ class DemoTradingEngine:
         result["real_trading"] = False
 
         return result
+
     def get_dashboard(self):
 
         return {
