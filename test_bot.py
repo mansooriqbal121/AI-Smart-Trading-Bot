@@ -1,4 +1,3 @@
-
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
@@ -142,6 +141,18 @@ class TestTradingBot(unittest.TestCase):
         self.assertFalse(risk.can_trade(90, False))
         self.assertFalse(risk.can_trade(True, False))
         self.assertEqual(risk.trades_today, 0)
+
+    def test_zero_risk_prices_are_rejected(self):
+        risk = RiskManager()
+
+        self.assertFalse(risk.can_trade(0, 110))
+        self.assertFalse(risk.can_trade(90, 0))
+
+    def test_negative_risk_prices_are_rejected(self):
+        risk = RiskManager()
+
+        self.assertFalse(risk.can_trade(-1, 110))
+        self.assertFalse(risk.can_trade(90, -1))
 
 
 if __name__ == "__main__":
