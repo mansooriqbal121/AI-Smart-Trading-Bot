@@ -8,7 +8,14 @@ def monitor_once(demo_engine):
     Never places real orders.
     """
 
-    dashboard = demo_engine.get_dashboard()
+    try:
+        dashboard = demo_engine.get_dashboard()
+    except Exception:
+        return {
+            "status": "ERROR",
+            "message": "Could not read demo dashboard",
+            "real_trading": False
+        }
 
     if not isinstance(dashboard, dict):
         return {
@@ -49,7 +56,14 @@ def monitor_once(demo_engine):
             "real_trading": False
         }
 
-    price_result = demo_engine.get_market_price(symbol)
+    try:
+        price_result = demo_engine.get_market_price(symbol)
+    except Exception:
+        return {
+            "status": "ERROR",
+            "message": "Could not retrieve market price",
+            "real_trading": False
+        }
 
     if not isinstance(price_result, dict):
         return {
@@ -79,7 +93,14 @@ def monitor_once(demo_engine):
             "real_trading": False
         }
 
-    result = demo_engine.monitor_open_trade(current_price)
+    try:
+        result = demo_engine.monitor_open_trade(current_price)
+    except Exception:
+        return {
+            "status": "ERROR",
+            "message": "Could not monitor demo trade",
+            "real_trading": False
+        }
 
     if not isinstance(result, dict):
         return {
