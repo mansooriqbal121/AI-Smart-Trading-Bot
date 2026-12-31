@@ -2,12 +2,26 @@ from demo_engine import DemoTradingEngine
 from signal_engine import MarketSignalEngine
 
 
-def main():
+# Safe default mode.
+# Change to "DEMO_AUTO" only when you want Demo Auto Mode.
+RUN_MODE = "SIGNAL"
+
+VALID_MODES = ("SIGNAL", "DEMO_AUTO")
+
+
+def main(mode=RUN_MODE):
+
+    if mode not in VALID_MODES:
+        print("Invalid mode. Use SIGNAL or DEMO_AUTO.")
+        return
 
     print("=" * 45)
     print("AI SMART TRADING BOT")
     print("PROTECTED DEMO TRADING RUNNER")
     print("=" * 45)
+
+    print("Selected Mode:", mode)
+    print("Real Trading: False")
 
     signal_engine = MarketSignalEngine()
     demo_engine = DemoTradingEngine(starting_balance=1000)
@@ -46,17 +60,24 @@ def main():
             )
 
             print("Signal:", signal.get("signal"))
+            print("Reason:", signal.get("reason", "No reason provided"))
 
             if signal.get("status") != "SUCCESS":
+                print("Analysis unavailable.")
+                continue
+
+            if mode == "SIGNAL":
+                print("Signal Mode: No trade opened.")
                 continue
 
             if signal.get("signal") != "BUY":
-                print("No BUY signal.")
+                print("No BUY signal. No trade opened.")
                 continue
 
             price_result = demo_engine.get_market_price(symbol)
 
             if price_result.get("status") != "SUCCESS":
+                print("Market price unavailable.")
                 continue
 
             entry = price_result["price"]
