@@ -126,17 +126,23 @@ class TestTradingBot(unittest.TestCase):
         risk.record_trade(-0.7)
 
         self.assertFalse(risk.can_trade(90, 110))
+
     def test_boolean_trade_result_is_rejected(self):
         risk = RiskManager()
 
         with self.assertRaises(ValueError):
             risk.record_trade(True)
 
+        self.assertEqual(risk.trades_today, 0)
+
     def test_boolean_risk_prices_are_rejected(self):
         risk = RiskManager()
 
         self.assertFalse(risk.can_trade(True, 110))
         self.assertFalse(risk.can_trade(90, False))
-        self.assertFalse(risk.can_trade(True, False))        self.assertEqual(risk.trades_today, 0)
+        self.assertFalse(risk.can_trade(True, False))
+        self.assertEqual(risk.trades_today, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
