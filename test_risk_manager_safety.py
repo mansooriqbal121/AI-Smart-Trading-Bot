@@ -116,6 +116,21 @@ class TestRiskManagerSafety(unittest.TestCase):
             self.risk.can_trade(95, 110)
         )
 
+    def test_open_trade_risk_is_preserved_after_midnight(self):
+        self.risk.reserve_trade_risk(0.5)
 
+        FakeDate.current_day = date(2027, 1, 1)
+
+        status = self.risk.get_status()
+
+        self.assertEqual(
+            status["reserved_risk_percent"],
+            0.5
+        )
+
+        self.assertEqual(
+            status["remaining_daily_risk_percent"],
+            1.0
+        )
 if __name__ == "__main__":
     unittest.main()
