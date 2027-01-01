@@ -35,6 +35,7 @@ class DemoTradingEngine:
                 "mode": "DEMO",
                 "real_trading": False
             }
+
         if (
             isinstance(entry, bool)
             or not isinstance(entry, (int, float))
@@ -51,6 +52,7 @@ class DemoTradingEngine:
                 "mode": "DEMO",
                 "real_trading": False
             }
+
         calculation = self.protection.calculate_trade(
             balance=self.balance,
             entry_price=entry,
@@ -116,6 +118,7 @@ class DemoTradingEngine:
         if (
             not isinstance(account_pnl_percent, (int, float))
             or isinstance(account_pnl_percent, bool)
+            or not math.isfinite(account_pnl_percent)
         ):
             return {
                 "status": "ERROR",
@@ -131,21 +134,14 @@ class DemoTradingEngine:
         trade = self.open_trade
 
         try:
-            self.risk.record_trade(account_pnl_percent)
-        except (RuntimeError, ValueError):
-            return {
-                "status": "BLOCKED",
-                "message": "Risk manager rejected trade result"
-            }
-
-        try:
-            self.risk.release_trade_risk(
+            self.risk.record_trade_and_release_risk(
+                account_pnl_percent,
                 trade["risk_percent"]
             )
-        except (RuntimeError, ValueError):
+        except (RuntimeError, ValueError, KeyError, TypeError):
             return {
-                "status": "ERROR",
-                "message": "Could not release reserved trade risk"
+                "status": "BLOCKED",
+                "message": "Risk manager rejected trade close"
             }
 
         pnl = self.balance * account_pnl_percent / 100
@@ -165,8 +161,6 @@ class DemoTradingEngine:
         return result
 
     def monitor_open_trade(self, current_price):
-
-        import math
 
         if self.open_trade is None:
             return {
