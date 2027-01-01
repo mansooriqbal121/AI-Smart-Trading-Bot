@@ -84,9 +84,6 @@ class TestDemoRunnerInputSafety(unittest.TestCase):
 
     @patch("demo_runner.DemoTradingEngine")
     @patch("demo_runner.MarketSignalEngine")
-     
-    @patch("demo_runner.DemoTradingEngine")
-    @patch("demo_runner.MarketSignalEngine")
     def test_malformed_signal_result_does_not_open_trade(
         self, mock_signal_cls, mock_demo_cls
     ):
@@ -107,7 +104,10 @@ class TestDemoRunnerInputSafety(unittest.TestCase):
 
         demo_engine.start_trade.assert_not_called()
         demo_engine.get_market_price.assert_not_called()
-        self.assertIn("Invalid signal response. Skipping.", output.getvalue())
+        self.assertIn(
+            "Invalid signal response. Skipping.",
+            output.getvalue()
+        )
 
 
 if __name__ == "__main__":
