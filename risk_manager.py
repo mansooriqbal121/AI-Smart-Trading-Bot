@@ -1,4 +1,3 @@
-
 from datetime import date
 import math
 
@@ -28,7 +27,7 @@ class RiskManager:
             self.trades_today = 0
             self.daily_pnl_percent = 0.0
             self.consecutive_losses = 0
-            
+
             self.daily_stop = False
 
     def used_daily_risk(self):
@@ -130,6 +129,67 @@ class RiskManager:
 
         if abs(self.reserved_risk_percent) < 1e-10:
             self.reserved_risk_percent = 0.0
+
+    def record_trade_and_release_risk(
+        self,
+        pnl_percent,
+        planned_risk_percent
+    ):
+        self.reset_daily()
+
+        if (
+            isinstance(pnl_percent, bool)
+            or not isinstance(pnl_percent, (int, float))
+            or not math.isfinite(pnl_percent)
+            or not -100 <= pnl_percent <= 100
+        ):
+            raise ValueError("Invalid trade result")
+
+        if (
+            isinstance(planned_risk_percent, bool)
+            or not isinstance(planned_risk_percent, (int, float))
+            or not math.isfinite(planned_risk_percent)
+            or planned_risk_percent <= 0
+        ):
+            raise ValueError("Invalid reserved trade risk")
+
+        if planned_risk_percent > self.reserved_risk_percent:
+            raise ValueError("Insufficient reserved trade risk")
+
+        if self.trades_today >= self.max_trades:
+            raise RuntimeError("Daily trade limit reached")
+
+        new_trades_today = self.trades_today + 1
+
+        new_daily_pnl = (
+            self.daily_pnl_percent + pnl_percent
+        )
+
+        new_consecutive_losses = self.consecutive_losses
+
+        if pnl_percent < 0:
+            new_consecutive_losses += 1
+        elif pnl_percent > 0:
+            new_consecutive_losses = 0
+
+        new_reserved_risk = (
+            self.reserved_risk_percent - planned_risk_percent
+        )
+
+        if abs(new_reserved_risk) < 1e-10:
+            new_reserved_risk = 0.0
+
+        new_daily_stop = (
+            self.daily_stop
+            or new_daily_pnl <= -self.max_daily_loss
+            or new_consecutive_losses >= self.max_losses
+        )
+
+        self.trades_today = new_trades_today
+        self.daily_pnl_percent = new_daily_pnl
+        self.consecutive_losses = new_consecutive_losses
+        self.reserved_risk_percent = new_reserved_risk
+        self.daily_stop = new_daily_stop
 
     def record_trade(self, pnl_percent):
         self.reset_daily()
