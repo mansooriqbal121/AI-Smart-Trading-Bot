@@ -175,6 +175,56 @@ class TestDemoMonitorLoop(unittest.TestCase):
         mock_sleep.assert_not_called()
         self.assertFalse(result["real_trading"])
 
+    @patch("demo_monitor_loop.time.sleep")
+    @patch("demo_monitor_loop.monitor_once")
+    def test_unknown_and_invalid_statuses_are_rejected(
+        self,
+        mock_monitor,
+        mock_sleep
+    ):
+
+        invalid_statuses = [
+            "UNKNOWN",
+            "",
+            None,
+            123,
+            [],
+            {}
+        ]
+
+        for status in invalid_statuses:
+            with self.subTest(status=repr(status)):
+                mock_monitor.reset_mock()
+                mock_sleep.reset_mock()
+
+                mock_monitor.return_value = {
+                    "status": status,
+                    "real_trading": True
+                }
+
+                result = run_monitor_loop(
+                    self.engine,
+                    max_cycles=5,
+                    interval_seconds=0
+                )
+
+                self.assertEqual(result["status"], "COMPLETED")
+                self.assertEqual(result["cycles_completed"], 1)
+                self.assertEqual(
+                    result["results"][0]["status"],
+                    "ERROR"
+                )
+                self.assertEqual(
+                    result["results"][0]["message"],
+                    "Unknown monitoring status"
+                )
+                mock_monitor.assert_called_once()
+                mock_sleep.assert_not_called()
+                self.assertFalse(result["real_trading"])
+                self.assertFalse(
+                    result["results"][0]["real_trading"]
+                )
+
     @patch(
         "demo_monitor_loop.time.sleep",
         side_effect=RuntimeError("Wait interrupted")
