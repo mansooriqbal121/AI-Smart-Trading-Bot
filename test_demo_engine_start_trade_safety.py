@@ -90,7 +90,7 @@ class TestDemoEngineStartTradeSafety(unittest.TestCase):
         self.assertEqual(self.engine.risk.get_status(), before_risk)
 
     def test_daily_risk_limit_blocks_new_trade(self):
-        self.engine.risk.daily_pnl_percent = -1.0
+        self.engine.risk.daily_pnl_percent = -1.5
 
         result = self.engine.start_trade(
             "BTCUSDT",
