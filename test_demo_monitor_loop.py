@@ -128,7 +128,7 @@ class TestDemoMonitorLoop(unittest.TestCase):
     @patch("demo_monitor_loop.monitor_once")
     def test_invalid_intervals(self, mock_monitor):
 
-        invalid_values = [-1, True, "two"]
+        invalid_values = [-1, True, "two", float("nan"), float("inf"), float("-inf")]
 
         for value in invalid_values:
             with self.subTest(value=value):
