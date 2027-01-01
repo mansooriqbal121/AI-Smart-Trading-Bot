@@ -40,9 +40,7 @@ class TestDemoMonitorLoop(unittest.TestCase):
         mock_monitor,
         mock_sleep
     ):
-        mock_monitor.return_value = {
-            "status": "CLOSED"
-        }
+        mock_monitor.return_value = {"status": "CLOSED"}
 
         result = run_monitor_loop(
             self.engine,
@@ -62,9 +60,7 @@ class TestDemoMonitorLoop(unittest.TestCase):
         mock_monitor,
         mock_sleep
     ):
-        mock_monitor.return_value = {
-            "status": "ERROR"
-        }
+        mock_monitor.return_value = {"status": "ERROR"}
 
         result = run_monitor_loop(self.engine)
 
@@ -80,9 +76,7 @@ class TestDemoMonitorLoop(unittest.TestCase):
         mock_monitor,
         mock_sleep
     ):
-        mock_monitor.return_value = {
-            "status": "BLOCKED"
-        }
+        mock_monitor.return_value = {"status": "BLOCKED"}
 
         result = run_monitor_loop(self.engine)
 
@@ -128,10 +122,18 @@ class TestDemoMonitorLoop(unittest.TestCase):
     @patch("demo_monitor_loop.monitor_once")
     def test_invalid_intervals(self, mock_monitor):
 
-        invalid_values = [-1, True, "two", float("nan"), float("inf"), float("-inf")]
+        invalid_values = [
+            -1,
+            True,
+            "two",
+            float("nan"),
+            float("inf"),
+            float("-inf"),
+            10 ** 1000
+        ]
 
         for value in invalid_values:
-            with self.subTest(value=value):
+            with self.subTest(value=str(value)[:30]):
                 result = run_monitor_loop(
                     self.engine,
                     interval_seconds=value
