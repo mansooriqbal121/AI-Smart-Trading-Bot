@@ -11,7 +11,6 @@ def run_monitor_loop(
 ):
     """
     Run a limited and safe DEMO monitoring loop.
-
     Never places real orders.
     """
 
@@ -54,6 +53,21 @@ def run_monitor_loop(
             "real_trading": False
         }
 
+    allowed_statuses = {
+        "MONITORING",
+        "CLOSED",
+        "ERROR",
+        "BLOCKED",
+        "NO_OPEN_TRADE"
+    }
+
+    terminal_statuses = {
+        "CLOSED",
+        "ERROR",
+        "BLOCKED",
+        "NO_OPEN_TRADE"
+    }
+
     results = []
 
     for cycle in range(max_cycles):
@@ -74,15 +88,22 @@ def run_monitor_loop(
                 "real_trading": False
             }
 
+        status = result.get("status")
+
+        if (
+            not isinstance(status, str)
+            or status not in allowed_statuses
+        ):
+            result = {
+                "status": "ERROR",
+                "message": "Unknown monitoring status",
+                "real_trading": False
+            }
+
         result["real_trading"] = False
         results.append(result)
 
-        if result.get("status") in (
-            "CLOSED",
-            "ERROR",
-            "BLOCKED",
-            "NO_OPEN_TRADE"
-        ):
+        if result.get("status") in terminal_statuses:
             break
 
         if cycle < max_cycles - 1:
