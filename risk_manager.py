@@ -255,6 +255,10 @@ class RiskManager:
             "manual_stop": self.manual_stop,
             "daily_stop": self.daily_stop,
             "trading_allowed": (
-                not self.manual_stop and not self.daily_stop
-            )
+    not self.manual_stop
+    and not self.daily_stop
+    and self.trades_today < self.max_trades
+    and self.used_daily_risk() < self.max_daily_loss
+    and self.consecutive_losses < self.max_losses
+)
         }
