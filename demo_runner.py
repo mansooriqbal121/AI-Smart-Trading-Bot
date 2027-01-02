@@ -25,10 +25,7 @@ def main(mode=RUN_MODE):
         return
 
     signal_engine = MarketSignalEngine()
-
-    demo_engine = DemoTradingEngine(
-        starting_balance=1000
-    )
+    demo_engine = DemoTradingEngine(starting_balance=1000)
 
     pipeline = DemoTradingPipeline(
         signal_engine=signal_engine,
@@ -46,11 +43,15 @@ def main(mode=RUN_MODE):
             limit=100
         )
 
-        print("Status:", result.get("status"))
-        print("Message:", result.get("message"))
+        status = result.get("status")
+        signal = result.get("signal")
+        message = result.get("message", "")
 
-        if result.get("signal"):
-            print("Signal:", result.get("signal"))
+        print("Status:", status)
+        print("Message:", message)
+
+        if signal:
+            print("Signal:", signal)
 
         if result.get("reason"):
             print("Reason:", result.get("reason"))
@@ -58,16 +59,21 @@ def main(mode=RUN_MODE):
         if result.get("trade"):
             print("Trade:", result.get("trade"))
 
-        if result.get("status") == "DEMO_ONLY":
+        if mode == "SIGNAL" and status == "SIGNAL_ONLY":
+            print("Signal Mode: No trade opened.")
+
+        if status == "ERROR" and "Invalid signal response" in message:
+            print("Invalid signal response. Skipping.")
+
+        if status == "DEMO_ONLY":
             print("Demo trade opened. Stopping new entries.")
             break
 
-        if result.get("status") == "BLOCKED":
+        if status == "BLOCKED":
             print("Risk protection blocked trading.")
             break
 
     print("\nFINAL DEMO DASHBOARD")
-
     print(demo_engine.get_dashboard())
 
     print("\nReal Trading: False")
