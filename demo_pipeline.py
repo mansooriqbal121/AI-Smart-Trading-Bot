@@ -1,7 +1,30 @@
+
 import math
 
 from demo_engine import DemoTradingEngine
 from signal_engine import MarketSignalEngine
+
+
+MAX_PRICE_VALUE = 1e100
+
+
+def is_valid_price(value):
+    """Safely validate a market price."""
+
+    if isinstance(value, bool):
+        return False
+
+    if not isinstance(value, (int, float)):
+        return False
+
+    try:
+        return (
+            value > 0
+            and abs(value) <= MAX_PRICE_VALUE
+            and math.isfinite(value)
+        )
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 class DemoTradingPipeline:
@@ -173,12 +196,7 @@ class DemoTradingPipeline:
 
         entry = price_result.get("price")
 
-        if (
-            isinstance(entry, bool)
-            or not isinstance(entry, (int, float))
-            or not math.isfinite(entry)
-            or entry <= 0
-        ):
+        if not is_valid_price(entry):
             return self._result(
                 "ERROR",
                 "Invalid market price.",
@@ -223,3 +241,10 @@ class DemoTradingPipeline:
             signal=signal,
             trade=trade_result
         )
+
+
+if __name__ == "__main__":
+    print("AI SMART TRADING BOT")
+    print("DEMO PIPELINE")
+    print("Real Trading: False")
+    print("No real orders are placed.")
