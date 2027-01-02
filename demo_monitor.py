@@ -1,5 +1,28 @@
 import math
+
 from demo_engine import DemoTradingEngine
+
+
+MAX_PRICE_VALUE = 1e100
+
+
+def is_valid_price(value):
+    """Validate a market price without unsafe numeric conversion."""
+
+    if isinstance(value, bool):
+        return False
+
+    if not isinstance(value, (int, float)):
+        return False
+
+    try:
+        return (
+            value > 0
+            and abs(value) <= MAX_PRICE_VALUE
+            and math.isfinite(value)
+        )
+    except (OverflowError, TypeError, ValueError):
+        return False
 
 
 def monitor_once(demo_engine):
@@ -81,12 +104,7 @@ def monitor_once(demo_engine):
 
     current_price = price_result.get("price")
 
-    if (
-        not isinstance(current_price, (int, float))
-        or isinstance(current_price, bool)
-        or not math.isfinite(current_price)
-        or current_price <= 0
-    ):
+    if not is_valid_price(current_price):
         return {
             "status": "ERROR",
             "message": "Invalid market price",
