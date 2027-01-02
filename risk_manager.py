@@ -4,6 +4,8 @@ import math
 
 class RiskManager:
 
+    MAX_PRICE = 1e100
+
     def __init__(self):
         self.today = date.today()
         self.trades_today = 0
@@ -19,6 +21,19 @@ class RiskManager:
         self.max_daily_loss = 1.5
         self.max_losses = 2
 
+    @staticmethod
+    def is_finite_number(value):
+        if isinstance(value, bool):
+            return False
+
+        if not isinstance(value, (int, float)):
+            return False
+
+        try:
+            return math.isfinite(value)
+        except (OverflowError, TypeError, ValueError):
+            return False
+
     def reset_daily(self):
         current_day = date.today()
 
@@ -27,7 +42,6 @@ class RiskManager:
             self.trades_today = 0
             self.daily_pnl_percent = 0.0
             self.consecutive_losses = 0
-
             self.daily_stop = False
 
     def used_daily_risk(self):
@@ -61,21 +75,16 @@ class RiskManager:
             return False
 
         for price in (stop_loss, take_profit):
-            if (
-                isinstance(price, bool)
-                or not isinstance(price, (int, float))
-            ):
+            if not self.is_finite_number(price):
                 return False
 
-            if not math.isfinite(price) or price <= 0:
+            if price <= 0 or price > self.MAX_PRICE:
                 return False
 
-        if (
-            isinstance(planned_risk_percent, bool)
-            or not isinstance(planned_risk_percent, (int, float))
-            or not math.isfinite(planned_risk_percent)
-            or planned_risk_percent <= 0
-        ):
+        if not self.is_finite_number(planned_risk_percent):
+            return False
+
+        if not 0 < planned_risk_percent <= self.max_daily_loss:
             return False
 
         if (
@@ -89,12 +98,10 @@ class RiskManager:
     def reserve_trade_risk(self, planned_risk_percent):
         self.reset_daily()
 
-        if (
-            isinstance(planned_risk_percent, bool)
-            or not isinstance(planned_risk_percent, (int, float))
-            or not math.isfinite(planned_risk_percent)
-            or planned_risk_percent <= 0
-        ):
+        if not self.is_finite_number(planned_risk_percent):
+            raise ValueError("Invalid planned trade risk")
+
+        if not 0 < planned_risk_percent <= self.max_daily_loss:
             raise ValueError("Invalid planned trade risk")
 
         if self.manual_stop or self.daily_stop:
@@ -114,12 +121,10 @@ class RiskManager:
     def release_trade_risk(self, planned_risk_percent):
         self.reset_daily()
 
-        if (
-            isinstance(planned_risk_percent, bool)
-            or not isinstance(planned_risk_percent, (int, float))
-            or not math.isfinite(planned_risk_percent)
-            or planned_risk_percent <= 0
-        ):
+        if not self.is_finite_number(planned_risk_percent):
+            raise ValueError("Invalid reserved trade risk")
+
+        if not 0 < planned_risk_percent <= self.max_daily_loss:
             raise ValueError("Invalid reserved trade risk")
 
         if planned_risk_percent > self.reserved_risk_percent:
@@ -138,18 +143,14 @@ class RiskManager:
         self.reset_daily()
 
         if (
-            isinstance(pnl_percent, bool)
-            or not isinstance(pnl_percent, (int, float))
-            or not math.isfinite(pnl_percent)
+            not self.is_finite_number(pnl_percent)
             or not -100 <= pnl_percent <= 100
         ):
             raise ValueError("Invalid trade result")
 
         if (
-            isinstance(planned_risk_percent, bool)
-            or not isinstance(planned_risk_percent, (int, float))
-            or not math.isfinite(planned_risk_percent)
-            or planned_risk_percent <= 0
+            not self.is_finite_number(planned_risk_percent)
+            or not 0 < planned_risk_percent <= self.max_daily_loss
         ):
             raise ValueError("Invalid reserved trade risk")
 
@@ -198,12 +199,9 @@ class RiskManager:
             raise RuntimeError("Trading is stopped")
 
         if (
-            isinstance(pnl_percent, bool)
-            or not isinstance(pnl_percent, (int, float))
+            not self.is_finite_number(pnl_percent)
+            or not -100 <= pnl_percent <= 100
         ):
-            raise ValueError("Invalid trade result")
-
-        if not math.isfinite(pnl_percent):
             raise ValueError("Invalid trade result")
 
         if self.trades_today >= self.max_trades:
@@ -255,10 +253,10 @@ class RiskManager:
             "manual_stop": self.manual_stop,
             "daily_stop": self.daily_stop,
             "trading_allowed": (
-    not self.manual_stop
-    and not self.daily_stop
-    and self.trades_today < self.max_trades
-    and self.used_daily_risk() < self.max_daily_loss
-    and self.consecutive_losses < self.max_losses
-)
+                not self.manual_stop
+                and not self.daily_stop
+                and self.trades_today < self.max_trades
+                and self.used_daily_risk() < self.max_daily_loss
+                and self.consecutive_losses < self.max_losses
+            )
         }
