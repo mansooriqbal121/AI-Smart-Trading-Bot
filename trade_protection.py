@@ -1,4 +1,3 @@
-
 from decimal import Decimal, InvalidOperation, ROUND_DOWN
 
 
@@ -37,7 +36,9 @@ class TradeProtection:
                 "real_trading": False
             }
 
-        if not all(x.is_finite() for x in [balance, entry, stop]):
+        if not all(
+            x.is_finite() for x in [balance, entry, stop]
+        ):
             return {
                 "status": "ERROR",
                 "message": "Prices must be finite numbers",
@@ -57,6 +58,20 @@ class TradeProtection:
             return {
                 "status": "BLOCKED",
                 "message": "BUY Stop Loss must be below entry price",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        config_values = [
+            self.risk_per_trade_percent,
+            self.reward_ratio,
+            self.max_position_percent
+        ]
+
+        if not all(x.is_finite() for x in config_values):
+            return {
+                "status": "ERROR",
+                "message": "Risk configuration must use finite numbers",
                 "mode": "DEMO",
                 "real_trading": False
             }
