@@ -1,7 +1,12 @@
+
 import math
 import time
 
 from demo_monitor import monitor_once
+
+
+MAX_CYCLES_LIMIT = 100
+MAX_INTERVAL_SECONDS = 60
 
 
 def run_monitor_loop(
@@ -18,10 +23,11 @@ def run_monitor_loop(
         isinstance(max_cycles, bool)
         or not isinstance(max_cycles, int)
         or max_cycles <= 0
+        or max_cycles > MAX_CYCLES_LIMIT
     ):
         return {
             "status": "ERROR",
-            "message": "Invalid monitoring cycle limit",
+            "message": "Monitoring cycle limit must be between 1 and 100",
             "cycles_completed": 0,
             "real_trading": False
         }
@@ -40,7 +46,7 @@ def run_monitor_loop(
     try:
         valid_interval = (
             math.isfinite(interval_seconds)
-            and interval_seconds >= 0
+            and 0 <= interval_seconds <= MAX_INTERVAL_SECONDS
         )
     except (OverflowError, TypeError, ValueError):
         valid_interval = False
@@ -48,7 +54,7 @@ def run_monitor_loop(
     if not valid_interval:
         return {
             "status": "ERROR",
-            "message": "Invalid monitoring interval",
+            "message": "Monitoring interval must be between 0 and 60 seconds",
             "cycles_completed": 0,
             "real_trading": False
         }
