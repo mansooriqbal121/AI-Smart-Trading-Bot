@@ -1,4 +1,5 @@
 from demo_engine import DemoTradingEngine
+from demo_pipeline import DemoTradingPipeline
 from signal_engine import MarketSignalEngine
 
 
@@ -6,142 +7,67 @@ RUN_MODE = "SIGNAL"
 
 VALID_MODES = ("SIGNAL", "DEMO_AUTO")
 
+SYMBOLS = ("BTCUSDT", "ETHUSDT")
+
 
 def main(mode=RUN_MODE):
 
-    if mode not in VALID_MODES:
-        print("Invalid mode. Use SIGNAL or DEMO_AUTO.")
-        return
-
     print("=" * 45)
     print("AI SMART TRADING BOT")
-    print("PROTECTED DEMO TRADING RUNNER")
+    print("CENTRAL DEMO PIPELINE")
     print("=" * 45)
 
     print("Selected Mode:", mode)
     print("Real Trading: False")
 
-    signal_engine = MarketSignalEngine()
-    demo_engine = DemoTradingEngine(starting_balance=1000)
-
-    dashboard = demo_engine.get_dashboard()
-
-    if not isinstance(dashboard, dict):
-        print("Dashboard unavailable.")
+    if mode not in VALID_MODES:
+        print("Invalid mode. No trade opened.")
         return
 
-    open_trade = dashboard.get("open_trade")
+    signal_engine = MarketSignalEngine()
 
-    if open_trade is not None:
+    demo_engine = DemoTradingEngine(
+        starting_balance=1000
+    )
 
-        if not isinstance(open_trade, dict):
-            print("Invalid open trade data.")
-            return
+    pipeline = DemoTradingPipeline(
+        signal_engine=signal_engine,
+        demo_engine=demo_engine
+    )
 
-        symbol = open_trade.get("symbol")
+    for symbol in SYMBOLS:
 
-        if not isinstance(symbol, str) or not symbol.strip():
-            print("Invalid trade symbol.")
-            return
+        print("\nChecking:", symbol)
 
-        try:
-            price_result = demo_engine.get_market_price(symbol)
+        result = pipeline.process(
+            symbol=symbol,
+            mode=mode,
+            interval="1h",
+            limit=100
+        )
 
-            if not isinstance(price_result, dict):
-                print("Invalid market price response.")
-                return
+        print("Status:", result.get("status"))
+        print("Message:", result.get("message"))
 
-            if price_result.get("status") != "SUCCESS":
-                print("Market price unavailable.")
-                return
+        if result.get("signal"):
+            print("Signal:", result.get("signal"))
 
-            result = demo_engine.monitor_open_trade(
-                price_result.get("price")
-            )
+        if result.get("reason"):
+            print("Reason:", result.get("reason"))
 
-            print("Monitoring Result:", result)
+        if result.get("trade"):
+            print("Trade:", result.get("trade"))
 
-        except Exception:
-            print("Trade monitoring failed safely.")
+        if result.get("status") == "DEMO_ONLY":
+            print("Demo trade opened. Stopping new entries.")
+            break
 
-    else:
-
-        symbols = ["BTCUSDT", "ETHUSDT"]
-
-        for symbol in symbols:
-
-            print(f"\nChecking {symbol}...")
-
-            try:
-                signal = signal_engine.analyze_market(
-                    symbol=symbol,
-                    interval="1h",
-                    limit=100
-                )
-
-            except Exception:
-                print("Market analysis failed safely.")
-                continue
-
-            if not isinstance(signal, dict):
-                print("Invalid signal response. Skipping.")
-                continue
-
-            signal_value = signal.get("signal")
-            reason = signal.get("reason", "No reason provided")
-
-            print("Signal:", signal_value)
-            print("Reason:", reason)
-
-            if signal.get("status") != "SUCCESS":
-                print("Analysis unavailable.")
-                continue
-
-            if signal_value not in ("BUY", "SELL", "HOLD"):
-                print("Unknown signal. No trade opened.")
-                continue
-
-            if mode == "SIGNAL":
-                print("Signal Mode: No trade opened.")
-                continue
-
-            if signal_value != "BUY":
-                print("No BUY signal. No trade opened.")
-                continue
-
-            try:
-                price_result = demo_engine.get_market_price(symbol)
-
-                if not isinstance(price_result, dict):
-                    print("Invalid market price response.")
-                    continue
-
-                if price_result.get("status") != "SUCCESS":
-                    print("Market price unavailable.")
-                    continue
-
-                entry = price_result.get("price")
-
-                result = demo_engine.start_trade(
-                    symbol=symbol,
-                    entry=entry,
-                    stop_loss=entry * 0.99
-                )
-
-                print("Demo Trade:", result)
-
-                if result.get("status") == "DEMO_ONLY":
-                    break
-
-            except (TypeError, ValueError, KeyError):
-                print("Invalid trade data. Trade skipped.")
-                continue
-
-            except Exception:
-                print("Demo trade failed safely.")
-                continue
+        if result.get("status") == "BLOCKED":
+            print("Risk protection blocked trading.")
+            break
 
     print("\nFINAL DEMO DASHBOARD")
+
     print(demo_engine.get_dashboard())
 
     print("\nReal Trading: False")
