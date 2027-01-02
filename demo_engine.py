@@ -1,10 +1,14 @@
+
 import math
+
 from risk_manager import RiskManager
 from market_data import BinanceMarketData
 from trade_protection import TradeProtection
 
 
 class DemoTradingEngine:
+
+    MAX_INPUT_VALUE = 1e100
 
     def __init__(self, starting_balance=1000):
         self.balance = starting_balance
@@ -14,6 +18,22 @@ class DemoTradingEngine:
         self.protection = TradeProtection()
         self.open_trade = None
         self.history = []
+
+    @staticmethod
+    def is_valid_number(value):
+        if isinstance(value, bool):
+            return False
+
+        if not isinstance(value, (int, float)):
+            return False
+
+        try:
+            return (
+                math.isfinite(value)
+                and abs(value) <= DemoTradingEngine.MAX_INPUT_VALUE
+            )
+        except (OverflowError, TypeError, ValueError):
+            return False
 
     def get_market_price(self, symbol="BTCUSDT"):
         return self.market_data.get_price(symbol)
@@ -37,13 +57,9 @@ class DemoTradingEngine:
             }
 
         if (
-            isinstance(entry, bool)
-            or not isinstance(entry, (int, float))
-            or not math.isfinite(entry)
+            not self.is_valid_number(entry)
+            or not self.is_valid_number(stop_loss)
             or entry <= 0
-            or isinstance(stop_loss, bool)
-            or not isinstance(stop_loss, (int, float))
-            or not math.isfinite(stop_loss)
             or stop_loss <= 0
         ):
             return {
@@ -53,16 +69,40 @@ class DemoTradingEngine:
                 "real_trading": False
             }
 
-        calculation = self.protection.calculate_trade(
-            balance=self.balance,
-            entry_price=entry,
-            stop_loss=stop_loss
-        )
+        try:
+            calculation = self.protection.calculate_trade(
+                balance=self.balance,
+                entry_price=entry,
+                stop_loss=stop_loss
+            )
+        except Exception:
+            return {
+                "status": "ERROR",
+                "message": "Trade calculation failed safely",
+                "mode": "DEMO",
+                "real_trading": False
+            }
 
-        if calculation["status"] != "SUCCESS":
+        if not isinstance(calculation, dict):
+            return {
+                "status": "ERROR",
+                "message": "Invalid trade calculation response",
+                "mode": "DEMO",
+                "real_trading": False
+            }
+
+        if calculation.get("status") != "SUCCESS":
             return calculation
 
-        planned_risk = calculation["risk_percent"]
+        planned_risk = calculation.get("risk_percent")
+
+        if not self.is_valid_number(planned_risk):
+            return {
+                "status": "BLOCKED",
+                "message": "Invalid calculated risk",
+                "mode": "DEMO",
+                "real_trading": False
+            }
 
         if not self.risk.can_trade(
             calculation["stop_loss"],
@@ -116,36 +156,49 @@ class DemoTradingEngine:
             }
 
         if (
-            not isinstance(account_pnl_percent, (int, float))
-            or isinstance(account_pnl_percent, bool)
-            or not math.isfinite(account_pnl_percent)
+            not self.is_valid_number(account_pnl_percent)
+            or not -100 <= account_pnl_percent <= 100
         ):
             return {
                 "status": "ERROR",
-                "message": "Invalid result"
-            }
-
-        if not -100 <= account_pnl_percent <= 100:
-            return {
-                "status": "ERROR",
-                "message": "Invalid PnL"
+                "message": "Invalid trade result"
             }
 
         trade = self.open_trade
 
         try:
+            pnl = self.balance * account_pnl_percent / 100
+            new_balance = self.balance + pnl
+
+            if (
+                not self.is_valid_number(pnl)
+                or not self.is_valid_number(new_balance)
+                or new_balance < 0
+            ):
+                return {
+                    "status": "ERROR",
+                    "message": "Invalid balance calculation"
+                }
+
             self.risk.record_trade_and_release_risk(
                 account_pnl_percent,
                 trade["risk_percent"]
             )
-        except (RuntimeError, ValueError, KeyError, TypeError):
+
+        except (
+            RuntimeError,
+            ValueError,
+            KeyError,
+            TypeError,
+            ArithmeticError,
+            OverflowError
+        ):
             return {
                 "status": "BLOCKED",
                 "message": "Risk manager rejected trade close"
             }
 
-        pnl = self.balance * account_pnl_percent / 100
-        self.balance += pnl
+        self.balance = new_balance
 
         result = {
             "symbol": trade["symbol"],
@@ -171,9 +224,7 @@ class DemoTradingEngine:
             }
 
         if (
-            not isinstance(current_price, (int, float))
-            or isinstance(current_price, bool)
-            or not math.isfinite(current_price)
+            not self.is_valid_number(current_price)
             or current_price <= 0
         ):
             return {
@@ -200,14 +251,31 @@ class DemoTradingEngine:
                 "real_trading": False
             }
 
-        profit_loss = (
-            (current_price - trade["entry"])
-            * trade["quantity"]
-        )
+        try:
+            profit_loss = (
+                (current_price - trade["entry"])
+                * trade["quantity"]
+            )
 
-        account_pnl_percent = (
-            profit_loss / self.balance
-        ) * 100
+            if not self.is_valid_number(profit_loss):
+                return {
+                    "status": "ERROR",
+                    "message": "Invalid trade calculation",
+                    "mode": "DEMO",
+                    "real_trading": False
+                }
+
+            account_pnl_percent = (
+                profit_loss / self.balance
+            ) * 100
+
+        except (ArithmeticError, TypeError, ValueError, OverflowError):
+            return {
+                "status": "ERROR",
+                "message": "Trade calculation failed safely",
+                "mode": "DEMO",
+                "real_trading": False
+            }
 
         result = self.close_trade(account_pnl_percent)
 
